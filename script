@@ -1,0 +1,43 @@
+cat << 'EOF' >> ~/.zshrc && source ~/.zshrc
+
+# Fungsi otomatis simpan QnA Ollama dengan Opsi Pilihan Model
+ask() {
+  local prompt="$1"
+  mkdir -p docs
+
+  echo "Pilih model yang akan digunakan:"
+  echo "1. qwen3.5:cloud"
+  echo "2. minimax-m2.7:cloud"
+  read -r "choice?Masukkan pilihan (1 atau 2): "
+
+  local model=""
+  if [[ "$choice" == "1" ]]; then
+    model="qwen3.5:cloud"
+  elif [[ "$choice" == "2" ]]; then
+    model="minimax-m2.7:cloud"
+  else
+    echo "❌ Pilihan tidak valid. Menggunakan default: qwen3.5:cloud"
+    model="qwen3.5:cloud"
+  fi
+
+  # Menyiapkan slug nama file
+  local prompt_slug=$(echo "$prompt" | cut -d' ' -f1-3 | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/-/g' | sed 's/--*/-/g')
+  local model_slug=$(echo "$model" | sed 's/[^a-z0-9]/-/g')
+  local timestamp=$(TZ="Asia/Jakarta" date +%d-%b-%Y-%I.%M-%p)
+  local filename="docs/qna-$timestamp-$prompt_slug-$model_slug.md"
+
+  # Menulis Header
+  echo "---" > "$filename"
+  echo "Prompt: $prompt" >> "$filename"
+  echo "Waktu: $timestamp" >> "$filename"
+  echo "Model: $model" >> "$filename"
+  echo "---" >> "$filename"
+  echo "" >> "$filename"
+
+  echo "Sedang memproses dengan $model..."
+  ollama run "$model" "$prompt" | tee -a "$filename"
+
+  echo -e "\n\n✅ Tersimpan di: $filename"
+}
+EOF
+
